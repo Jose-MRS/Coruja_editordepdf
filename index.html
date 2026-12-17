@@ -1,0 +1,994 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Coruja PDF</title>
+  <link rel="icon" type="image/svg+xml" href="assets/coruja-logo.svg">
+
+  <!-- Font Awesome for icons (local) -->
+  <link rel="stylesheet" href="vendor/fontawesome/css/all.min.css">
+
+  <!-- App Styles -->
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+
+  <!-- ============================== -->
+  <!-- DRAG & DROP OVERLAY            -->
+  <!-- ============================== -->
+  <div id="dropOverlay" class="drop-overlay" aria-hidden="true">
+    <div class="drop-overlay__content">
+      <i class="fas fa-cloud-upload-alt drop-overlay__icon"></i>
+      <h2 class="drop-overlay__title">Solte o arquivo PDF aqui</h2>
+      <p class="drop-overlay__subtitle">Arraste um ou mais arquivos PDF para abrir</p>
+    </div>
+  </div>
+
+  <!-- ============================== -->
+  <!-- LOADING OVERLAY                -->
+  <!-- ============================== -->
+  <div id="loadingOverlay" class="loading-overlay" aria-hidden="true">
+    <div class="loading-overlay__content">
+      <div class="loading-overlay__spinner">
+        <i class="fas fa-spinner fa-spin"></i>
+      </div>
+      <p id="loadingMessage" class="loading-overlay__message">Processando PDF...</p>
+      <div class="loading-overlay__progress-bar">
+        <div id="loadingProgress" class="loading-overlay__progress-fill" style="width: 0%"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============================== -->
+  <!-- TOAST NOTIFICATIONS            -->
+  <!-- ============================== -->
+  <div id="toastContainer" class="toast-container" aria-live="polite"></div>
+
+  <!-- ============================== -->
+  <!-- TOP BAR                        -->
+  <!-- ============================== -->
+  <header class="top-bar">
+    <div class="top-bar__left">
+      <div class="top-bar__logo" title="Coruja PDF">
+        <svg viewBox="0 0 120 120" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <path d="M18 36L20 31L22 36L27 38L22 40L20 45L18 40L13 38L18 36Z" fill="#fde047"/>
+          <circle cx="102" cy="30" r="2.2" fill="#fde047"/>
+          <ellipse cx="60" cy="84" rx="31" ry="27" fill="#334155"/>
+          <ellipse cx="60" cy="91" rx="19" ry="18" fill="#e2e8f0"/>
+          <path d="M51 86C53 88 56 88 58 86M62 86C64 88 67 88 69 86M55 94C58 96 62 96 65 94" stroke="#94a3b8" stroke-width="2" stroke-linecap="round"/>
+          <path d="M31 74C22 81 23 98 34 103C37 95 36 82 31 74Z" fill="#1e293b"/>
+          <path d="M89 74C98 81 97 98 86 103C83 95 84 82 89 74Z" fill="#1e293b"/>
+          <ellipse cx="60" cy="64" rx="28" ry="22" fill="#475569"/>
+          <circle cx="48" cy="63" r="12.5" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5"/>
+          <circle cx="72" cy="63" r="12.5" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5"/>
+          <circle cx="48.5" cy="63.5" r="7.5" fill="#fbbf24"/>
+          <circle cx="71.5" cy="63.5" r="7.5" fill="#fbbf24"/>
+          <circle cx="48.5" cy="63.5" r="4.3" fill="#0f172a"/>
+          <circle cx="71.5" cy="63.5" r="4.3" fill="#0f172a"/>
+          <circle cx="50.5" cy="61.5" r="1.7" fill="#ffffff"/>
+          <circle cx="73.5" cy="61.5" r="1.7" fill="#ffffff"/>
+          <path d="M55.5 68L64.5 68L60 76Z" fill="#f59e0b" stroke="#d97706" stroke-width="1" stroke-linejoin="round"/>
+          <path d="M47 109L44 114M49 109L49 114M51 109L54 114M69 109L66 114M71 109L71 114M73 109L76 114" stroke="#f59e0b" stroke-width="2.4" stroke-linecap="round"/>
+          <path d="M34 49C37 32 45 14 58 8C64 5 73 7 79 14C73 16 70 21 72 28C75 36 81 43 86 49Z" fill="#6d28d9" stroke="#312e81" stroke-width="1.5" stroke-linejoin="round"/>
+          <path d="M35 45C50 41 70 41 85 45L86 50C70 46 50 46 34 50Z" fill="#fbbf24"/>
+          <path d="M55 24L56.5 20.5L58 24L61.5 25.5L58 27L56.5 30.5L55 27L51.5 25.5L55 24Z" fill="#fde047"/>
+          <circle cx="65" cy="35" r="2" fill="#fde047"/>
+          <path d="M20 51C36 44 84 44 100 51C98 55 82 56 60 56C38 56 22 55 20 51Z" fill="#4f46e5" stroke="#312e81" stroke-width="1.5"/>
+        </svg>
+      </div>
+      <h1 class="top-bar__title">Coruja PDF</h1>
+      <span id="fileName" class="top-bar__filename" title="Nenhum arquivo aberto">Nenhum arquivo aberto</span>
+    </div>
+    <div class="top-bar__right">
+      <button id="themeToggle" class="top-bar__theme-toggle" title="Alternar tema claro/escuro" aria-label="Alternar tema">
+        <i class="fas fa-moon" id="themeIcon"></i>
+      </button>
+    </div>
+  </header>
+
+  <!-- ============================== -->
+  <!-- TOOLBAR                        -->
+  <!-- ============================== -->
+  <nav class="toolbar" role="toolbar" aria-label="Ferramentas do editor">
+
+    <!-- File Group -->
+    <div class="toolbar__group" data-group="file">
+      <span class="toolbar__group-label">Arquivo</span>
+      <div class="toolbar__buttons">
+        <button class="toolbar__btn" data-action="open" title="Abrir PDF (Ctrl+O)">
+          <i class="fas fa-folder-open"></i>
+          <span class="toolbar__btn-label">Abrir</span>
+        </button>
+        <button class="toolbar__btn" data-action="merge" title="Mesclar PDFs">
+          <i class="fas fa-object-group"></i>
+          <span class="toolbar__btn-label">Mesclar</span>
+        </button>
+        <button class="toolbar__btn" data-action="split" title="Dividir/Extrair páginas">
+          <i class="fas fa-scissors"></i>
+          <span class="toolbar__btn-label">Dividir</span>
+        </button>
+        <button class="toolbar__btn toolbar__btn--primary" data-action="save" title="Salvar PDF (Ctrl+S)">
+          <i class="fas fa-download"></i>
+          <span class="toolbar__btn-label">Salvar</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="toolbar__separator"></div>
+
+    <!-- Page Group -->
+    <div class="toolbar__group" data-group="page">
+      <span class="toolbar__group-label">Página</span>
+      <div class="toolbar__buttons">
+        <button class="toolbar__btn" data-action="addPage" title="Adicionar página em branco">
+          <i class="fas fa-plus-square"></i>
+          <span class="toolbar__btn-label">Adicionar</span>
+        </button>
+        <button class="toolbar__btn" data-action="deletePage" title="Excluir página atual">
+          <i class="fas fa-trash-alt"></i>
+          <span class="toolbar__btn-label">Excluir</span>
+        </button>
+        <button class="toolbar__btn" data-action="rotatePage" title="Rotacionar página" data-has-dropdown="true">
+          <i class="fas fa-redo-alt"></i>
+          <span class="toolbar__btn-label">Rotacionar</span>
+          <i class="fas fa-caret-down toolbar__btn-caret"></i>
+        </button>
+        <!-- Rotate Dropdown -->
+        <div class="toolbar__dropdown" data-dropdown="rotate" aria-hidden="true">
+          <button class="toolbar__dropdown-item" data-action="rotate90" data-angle="90">
+            <i class="fas fa-redo"></i> Rotacionar 90°
+          </button>
+          <button class="toolbar__dropdown-item" data-action="rotate180" data-angle="180">
+            <i class="fas fa-sync-alt"></i> Rotacionar 180°
+          </button>
+          <button class="toolbar__dropdown-item" data-action="rotate270" data-angle="270">
+            <i class="fas fa-undo"></i> Rotacionar 270°
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div class="toolbar__separator"></div>
+
+    <!-- Zoom Group -->
+    <div class="toolbar__group" data-group="zoom">
+      <span class="toolbar__group-label">Zoom</span>
+      <div class="toolbar__buttons">
+        <button class="toolbar__btn" data-action="zoomOut" title="Diminuir zoom (Ctrl+-)">
+          <i class="fas fa-search-minus"></i>
+        </button>
+        <span id="zoomLevel" class="toolbar__zoom-display" title="Nível de zoom">100%</span>
+        <button class="toolbar__btn" data-action="zoomIn" title="Aumentar zoom (Ctrl++)">
+          <i class="fas fa-search-plus"></i>
+        </button>
+        <button class="toolbar__btn" data-action="fitPage" title="Ajustar à página">
+          <i class="fas fa-expand"></i>
+        </button>
+        <button class="toolbar__btn" data-action="fitWidth" title="Ajustar à largura">
+          <i class="fas fa-arrows-alt-h"></i>
+        </button>
+      </div>
+    </div>
+
+    <div class="toolbar__separator"></div>
+
+    <!-- Annotation Group -->
+    <div class="toolbar__group" data-group="annotation">
+      <span class="toolbar__group-label">Anotações</span>
+      <div class="toolbar__buttons">
+        <button class="toolbar__btn" data-tool="select" title="Selecionar / Mover (V)" data-active="true">
+          <i class="fas fa-mouse-pointer"></i>
+          <span class="toolbar__btn-label">Selecionar</span>
+        </button>
+        <button class="toolbar__btn" data-tool="text" title="Adicionar texto (T)">
+          <i class="fas fa-font"></i>
+          <span class="toolbar__btn-label">Texto</span>
+        </button>
+        <button class="toolbar__btn" data-tool="draw" title="Desenho livre (D)">
+          <i class="fas fa-pencil-alt"></i>
+          <span class="toolbar__btn-label">Desenhar</span>
+        </button>
+        <button class="toolbar__btn" data-tool="shapes" title="Formas" data-has-dropdown="true">
+          <i class="fas fa-shapes"></i>
+          <span class="toolbar__btn-label">Formas</span>
+          <i class="fas fa-caret-down toolbar__btn-caret"></i>
+        </button>
+        <!-- Shapes Dropdown -->
+        <div class="toolbar__dropdown" data-dropdown="shapes" aria-hidden="true">
+          <button class="toolbar__dropdown-item" data-tool="rect">
+            <i class="far fa-square"></i> Retângulo
+          </button>
+          <button class="toolbar__dropdown-item" data-tool="circle">
+            <i class="far fa-circle"></i> Círculo
+          </button>
+          <button class="toolbar__dropdown-item" data-tool="line">
+            <i class="fas fa-minus"></i> Linha
+          </button>
+          <button class="toolbar__dropdown-item" data-tool="arrow">
+            <i class="fas fa-long-arrow-alt-right"></i> Seta
+          </button>
+        </div>
+        <button class="toolbar__btn" data-tool="highlight" title="Destacar (H)">
+          <i class="fas fa-highlighter"></i>
+          <span class="toolbar__btn-label">Destacar</span>
+        </button>
+        <button class="toolbar__btn" data-tool="image" title="Inserir imagem">
+          <i class="fas fa-image"></i>
+          <span class="toolbar__btn-label">Imagem</span>
+        </button>
+        <button class="toolbar__btn" data-tool="eraser" title="Borracha (E)">
+          <i class="fas fa-eraser"></i>
+          <span class="toolbar__btn-label">Borracha</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="toolbar__separator"></div>
+
+    <!-- Style Group -->
+    <div class="toolbar__group" data-group="style">
+      <span class="toolbar__group-label">Estilo</span>
+      <div class="toolbar__buttons toolbar__buttons--style">
+        <div class="toolbar__style-control">
+          <label for="colorPicker" class="toolbar__style-label">Cor</label>
+          <input type="color" id="colorPicker" class="toolbar__color-picker" value="#ff0000" title="Cor da ferramenta">
+        </div>
+        <div class="toolbar__style-control">
+          <label for="sizeSlider" class="toolbar__style-label">Tamanho</label>
+          <input type="range" id="sizeSlider" class="toolbar__slider" min="1" max="72" value="16" title="Tamanho (fonte/caneta)">
+          <span id="sizeValue" class="toolbar__slider-value">16</span>
+        </div>
+        <div class="toolbar__style-control">
+          <label for="opacitySlider" class="toolbar__style-label">Opacidade</label>
+          <input type="range" id="opacitySlider" class="toolbar__slider" min="0" max="100" value="100" title="Opacidade">
+          <span id="opacityValue" class="toolbar__slider-value">100%</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="toolbar__separator"></div>
+
+    <!-- History Group -->
+    <div class="toolbar__group" data-group="history">
+      <span class="toolbar__group-label">Histórico</span>
+      <div class="toolbar__buttons">
+        <button class="toolbar__btn" data-action="undo" title="Desfazer (Ctrl+Z)" disabled>
+          <i class="fas fa-undo"></i>
+          <span class="toolbar__btn-label">Desfazer</span>
+        </button>
+        <button class="toolbar__btn" data-action="redo" title="Refazer (Ctrl+Y)" disabled>
+          <i class="fas fa-redo"></i>
+          <span class="toolbar__btn-label">Refazer</span>
+        </button>
+      </div>
+    </div>
+  </nav>
+
+  <!-- ============================== -->
+  <!-- DOCUMENT TABS BAR (MULTI-PDF)  -->
+  <!-- ============================== -->
+  <div id="docTabsBar" class="doc-tabs-bar" style="display: none;" role="tablist" aria-label="Documentos abertos">
+    <div id="docTabsList" class="doc-tabs-list"></div>
+    <div class="doc-tabs-actions">
+      <button type="button" class="doc-tabs-add" data-action="open" title="Adicionar mais PDFs">
+        <i class="fas fa-plus"></i> Adicionar PDF(s)
+      </button>
+    </div>
+  </div>
+
+  <!-- ============================== -->
+  <!-- MAIN CONTENT AREA              -->
+  <!-- ============================== -->
+  <main class="main-content">
+
+    <!-- ============================== -->
+    <!-- LEFT SIDEBAR - Thumbnails      -->
+    <!-- ============================== -->
+    <aside id="leftSidebar" class="sidebar sidebar--left" data-collapsed="false">
+      <div class="sidebar__header">
+        <h2 class="sidebar__title">
+          <i class="fas fa-th-list"></i> Páginas
+        </h2>
+        <button class="sidebar__toggle" data-action="toggleLeftSidebar" title="Recolher painel de páginas">
+          <i class="fas fa-chevron-left"></i>
+        </button>
+      </div>
+      <div class="sidebar__content">
+        <div id="thumbnailContainer" class="thumbnail-container" role="list" aria-label="Miniaturas das páginas">
+          <!-- Thumbnails are rendered dynamically -->
+          <!-- Example structure:
+          <div class="thumbnail" data-page="1" draggable="true" role="listitem" aria-label="Página 1">
+            <canvas class="thumbnail__canvas"></canvas>
+            <span class="thumbnail__label">1</span>
+          </div>
+          -->
+        </div>
+      </div>
+    </aside>
+
+    <!-- Left Sidebar Collapsed Tab -->
+    <button id="leftSidebarTab" class="sidebar__collapsed-tab sidebar__collapsed-tab--left" data-action="toggleLeftSidebar" title="Exibir painel de páginas" aria-hidden="true">
+      <i class="fas fa-chevron-right"></i>
+      <span>Páginas</span>
+    </button>
+
+    <!-- ============================== -->
+    <!-- CENTER - Canvas Area           -->
+    <!-- ============================== -->
+    <section class="canvas-area" id="canvasArea">
+      <!-- Welcome / Empty State -->
+      <div id="emptyState" class="empty-state">
+        <div class="empty-state__content">
+          <div class="empty-state__icon empty-state__icon--owl" aria-hidden="true">
+            <svg viewBox="0 0 120 120" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <path d="M18 36L20 31L22 36L27 38L22 40L20 45L18 40L13 38L18 36Z" fill="#fde047"/>
+              <circle cx="102" cy="30" r="2.2" fill="#fde047"/>
+              <circle cx="96" cy="20" r="1.4" fill="#c4b5fd"/>
+              <ellipse cx="60" cy="84" rx="31" ry="27" fill="#334155"/>
+              <ellipse cx="60" cy="91" rx="19" ry="18" fill="#e2e8f0"/>
+              <path d="M51 86C53 88 56 88 58 86M62 86C64 88 67 88 69 86M55 94C58 96 62 96 65 94" stroke="#94a3b8" stroke-width="2" stroke-linecap="round"/>
+              <path d="M31 74C22 81 23 98 34 103C37 95 36 82 31 74Z" fill="#1e293b"/>
+              <path d="M89 74C98 81 97 98 86 103C83 95 84 82 89 74Z" fill="#1e293b"/>
+              <ellipse cx="60" cy="64" rx="28" ry="22" fill="#475569"/>
+              <circle cx="48" cy="63" r="12.5" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5"/>
+              <circle cx="72" cy="63" r="12.5" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5"/>
+              <circle cx="48.5" cy="63.5" r="7.5" fill="#fbbf24"/>
+              <circle cx="71.5" cy="63.5" r="7.5" fill="#fbbf24"/>
+              <circle cx="48.5" cy="63.5" r="4.3" fill="#0f172a"/>
+              <circle cx="71.5" cy="63.5" r="4.3" fill="#0f172a"/>
+              <circle cx="50.5" cy="61.5" r="1.7" fill="#ffffff"/>
+              <circle cx="73.5" cy="61.5" r="1.7" fill="#ffffff"/>
+              <path d="M55.5 68L64.5 68L60 76Z" fill="#f59e0b" stroke="#d97706" stroke-width="1" stroke-linejoin="round"/>
+              <path d="M47 109L44 114M49 109L49 114M51 109L54 114M69 109L66 114M71 109L71 114M73 109L76 114" stroke="#f59e0b" stroke-width="2.4" stroke-linecap="round"/>
+              <path d="M34 49C37 32 45 14 58 8C64 5 73 7 79 14C73 16 70 21 72 28C75 36 81 43 86 49Z" fill="#6d28d9" stroke="#312e81" stroke-width="1.5" stroke-linejoin="round"/>
+              <path d="M35 45C50 41 70 41 85 45L86 50C70 46 50 46 34 50Z" fill="#fbbf24"/>
+              <path d="M55 24L56.5 20.5L58 24L61.5 25.5L58 27L56.5 30.5L55 27L51.5 25.5L55 24Z" fill="#fde047"/>
+              <circle cx="65" cy="35" r="2" fill="#fde047"/>
+              <circle cx="48" cy="36" r="1.5" fill="#e9d5ff"/>
+              <path d="M20 51C36 44 84 44 100 51C98 55 82 56 60 56C38 56 22 55 20 51Z" fill="#4f46e5" stroke="#312e81" stroke-width="1.5"/>
+            </svg>
+          </div>
+          <h2 class="empty-state__title">Bem-vindo ao Coruja PDF</h2>
+          <p class="empty-state__text">Abra um arquivo PDF para começar a editar</p>
+          <div class="empty-state__actions">
+            <button class="empty-state__btn" data-action="open">
+              <i class="fas fa-folder-open"></i> Abrir PDF
+            </button>
+            <span class="empty-state__or">ou</span>
+            <p class="empty-state__drag-text">
+              <i class="fas fa-cloud-upload-alt"></i> Arraste e solte um PDF aqui
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <!-- PDF Viewport -->
+      <div id="pdfViewport" class="pdf-viewport" style="display: none;">
+        <div id="pageContainer" class="page-container">
+          <!-- PDF rendered canvas -->
+          <canvas id="pdfCanvas" class="pdf-canvas"></canvas>
+          <!-- Annotation overlay canvas -->
+          <canvas id="annotationCanvas" class="annotation-canvas"></canvas>
+          <!-- Text input overlay (for typing text annotations) -->
+          <textarea id="textInputOverlay" class="text-input-overlay" style="display: none;" placeholder="Digite o texto aqui..."></textarea>
+        </div>
+      </div>
+
+      <!-- Page Navigation -->
+      <div id="pageNavigation" class="page-navigation" style="display: none;">
+        <button class="page-navigation__btn" data-action="prevPage" title="Página anterior (←)">
+          <i class="fas fa-chevron-left"></i>
+        </button>
+        <div class="page-navigation__info">
+          <label for="pageInput" class="sr-only">Número da página</label>
+          <input type="number" id="pageInput" class="page-navigation__input" min="1" value="1" title="Ir para página">
+          <span class="page-navigation__separator">/</span>
+          <span id="totalPages" class="page-navigation__total">0</span>
+        </div>
+        <button class="page-navigation__btn" data-action="nextPage" title="Próxima página (→)">
+          <i class="fas fa-chevron-right"></i>
+        </button>
+      </div>
+    </section>
+
+    <!-- ============================== -->
+    <!-- RIGHT SIDEBAR - Properties     -->
+    <!-- ============================== -->
+    <aside id="rightSidebar" class="sidebar sidebar--right" data-collapsed="false">
+      <div class="sidebar__header">
+        <h2 class="sidebar__title">
+          <i class="fas fa-sliders-h"></i> Propriedades
+        </h2>
+        <button class="sidebar__toggle" data-action="toggleRightSidebar" title="Recolher painel de propriedades">
+          <i class="fas fa-chevron-right"></i>
+        </button>
+      </div>
+      <div class="sidebar__content">
+
+        <!-- Tool Properties Section -->
+        <div class="properties-section">
+          <h3 class="properties-section__title">
+            <i class="fas fa-wrench"></i> Ferramenta Atual
+          </h3>
+          <div id="currentToolInfo" class="properties-section__content">
+            <div class="property-row">
+              <span class="property-row__label">Ferramenta:</span>
+              <span id="currentToolName" class="property-row__value">Selecionar</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Text Properties (shown when text tool is active or text is selected) -->
+        <div id="textProperties" class="properties-section" style="display: none;">
+          <h3 class="properties-section__title">
+            <i class="fas fa-font"></i> Propriedades do Texto
+          </h3>
+          <div class="properties-section__content">
+            <div class="property-row">
+              <label for="fontFamily" class="property-row__label">Fonte:</label>
+              <select id="fontFamily" class="property-row__select">
+                <option value="Helvetica">Helvetica</option>
+                <option value="Times-Roman">Times New Roman</option>
+                <option value="Courier">Courier</option>
+              </select>
+            </div>
+            <div class="property-row">
+              <label for="fontSize" class="property-row__label">Tamanho:</label>
+              <div style="display: flex; align-items: center; gap: 4px;">
+                <button id="btnFontSizeDec" class="property-row__style-btn" title="Diminuir tamanho (-2px)">
+                  <i class="fas fa-minus"></i>
+                </button>
+                <input type="number" id="fontSize" class="property-row__input" value="16" min="6" max="144" style="width: 48px; text-align: center;">
+                <button id="btnFontSizeInc" class="property-row__style-btn" title="Aumentar tamanho (+2px)">
+                  <i class="fas fa-plus"></i>
+                </button>
+              </div>
+            </div>
+            <div class="property-row">
+              <label for="textFontSizeSlider" class="property-row__label">Ajuste:</label>
+              <input type="range" id="textFontSizeSlider" class="property-row__slider" min="8" max="96" value="16">
+              <span id="textFontSizeSliderVal" class="property-row__slider-value">16px</span>
+            </div>
+            <div class="property-row">
+              <label for="fontColor" class="property-row__label">Cor:</label>
+              <input type="color" id="fontColor" class="property-row__color" value="#000000">
+            </div>
+            <div class="property-row">
+              <span class="property-row__label">Estilo:</span>
+              <div class="property-row__btn-group">
+                <button id="btnBold" class="property-row__style-btn" data-style="bold" title="Negrito">
+                  <i class="fas fa-bold"></i>
+                </button>
+                <button id="btnItalic" class="property-row__style-btn" data-style="italic" title="Itálico">
+                  <i class="fas fa-italic"></i>
+                </button>
+              </div>
+            </div>
+            <div class="property-row" style="margin-top: 4px; display: flex; gap: 6px;">
+              <button id="btnEditSelectedText" class="modal__btn modal__btn--secondary" style="flex: 1; height: 28px; font-size: 11.5px;" title="Editar o texto">
+                <i class="fas fa-pen"></i> Editar Texto
+              </button>
+              <button id="btnDeleteSelectedText" class="modal__btn modal__btn--danger" style="height: 28px; padding: 0 10px; font-size: 11.5px;" title="Excluir este texto">
+                <i class="fas fa-trash-alt"></i>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Image Properties (shown when image is selected) -->
+        <div id="imageProperties" class="properties-section" style="display: none;">
+          <h3 class="properties-section__title">
+            <i class="fas fa-image"></i> Propriedades da Imagem
+          </h3>
+          <div class="properties-section__content">
+            <div class="property-row">
+              <label for="imageWidthInput" class="property-row__label">Largura:</label>
+              <div style="display: flex; align-items: center; gap: 4px;">
+                <input type="number" id="imageWidthInput" class="property-row__input" min="20" max="2000" style="width: 60px; text-align: center;">
+                <span style="font-size: 11px; color: var(--text-muted);">px</span>
+              </div>
+            </div>
+            <div class="property-row">
+              <label for="imageHeightInput" class="property-row__label">Altura:</label>
+              <div style="display: flex; align-items: center; gap: 4px;">
+                <input type="number" id="imageHeightInput" class="property-row__input" min="20" max="2000" style="width: 60px; text-align: center;">
+                <span style="font-size: 11px; color: var(--text-muted);">px</span>
+              </div>
+            </div>
+            <div class="property-row">
+              <label class="property-row__label">Redimensionar:</label>
+              <div class="property-row__btn-group">
+                <button id="btnImgScaleDown" class="property-row__style-btn" title="Diminuir tamanho (-15%)">
+                  <i class="fas fa-search-minus"></i> -15%
+                </button>
+                <button id="btnImgScaleUp" class="property-row__style-btn" title="Aumentar tamanho (+15%)">
+                  <i class="fas fa-search-plus"></i> +15%
+                </button>
+              </div>
+            </div>
+
+            <hr class="properties-divider" style="margin: 8px 0;">
+
+            <!-- Background Removal Tools -->
+            <div class="property-row">
+              <label class="property-row__label" style="font-weight: 600; color: var(--accent);">
+                <i class="fas fa-magic"></i> Remover Fundo:
+              </label>
+              <label class="property-row__checkbox-label">
+                <input type="checkbox" id="imgRemoveBg" class="property-row__checkbox">
+                <span style="font-weight: 600;">Ativado</span>
+              </label>
+            </div>
+
+            <div id="imgBgToleranceRow" class="property-row" style="display: none;">
+              <label for="imgBgTolerance" class="property-row__label">Tolerância:</label>
+              <input type="range" id="imgBgTolerance" class="property-row__slider" min="5" max="85" value="25">
+              <span id="imgBgToleranceVal" class="property-row__slider-value">25%</span>
+            </div>
+
+            <div id="imgEnhanceInkRow" class="property-row" style="display: none;">
+              <label class="property-row__label">Realçar Tinta:</label>
+              <label class="property-row__checkbox-label">
+                <input type="checkbox" id="imgEnhanceInk" class="property-row__checkbox" checked>
+                <span style="font-size: 11px;">Efeito Caneta</span>
+              </label>
+            </div>
+
+            <div class="property-row">
+              <label for="imgOpacity" class="property-row__label">Opacidade:</label>
+              <input type="range" id="imgOpacity" class="property-row__slider" min="10" max="100" value="100">
+              <span id="imgOpacityVal" class="property-row__slider-value">100%</span>
+            </div>
+
+            <div class="property-row" style="margin-top: 6px;">
+              <button id="btnDeleteSelectedImage" class="modal__btn modal__btn--danger" style="width: 100%; height: 28px; font-size: 11.5px;" title="Excluir esta imagem">
+                <i class="fas fa-trash-alt"></i> Excluir Imagem
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Draw Properties (shown when draw tool is active) -->
+        <div id="drawProperties" class="properties-section" style="display: none;">
+          <h3 class="properties-section__title">
+            <i class="fas fa-pencil-alt"></i> Propriedades do Desenho
+          </h3>
+          <div class="properties-section__content">
+            <div class="property-row">
+              <label for="penSize" class="property-row__label">Espessura:</label>
+              <input type="range" id="penSize" class="property-row__slider" min="1" max="20" value="3">
+              <span id="penSizeValue" class="property-row__slider-value">3px</span>
+            </div>
+            <div class="property-row">
+              <label for="penColor" class="property-row__label">Cor:</label>
+              <input type="color" id="penColor" class="property-row__color" value="#ff0000">
+            </div>
+          </div>
+        </div>
+
+        <!-- Shape Properties (shown when shape tool is active) -->
+        <div id="shapeProperties" class="properties-section" style="display: none;">
+          <h3 class="properties-section__title">
+            <i class="fas fa-shapes"></i> Propriedades da Forma
+          </h3>
+          <div class="properties-section__content">
+            <div class="property-row">
+              <label for="shapeStrokeWidth" class="property-row__label">Contorno:</label>
+              <input type="range" id="shapeStrokeWidth" class="property-row__slider" min="1" max="10" value="2">
+              <span id="shapeStrokeValue" class="property-row__slider-value">2px</span>
+            </div>
+            <div class="property-row">
+              <label for="shapeStrokeColor" class="property-row__label">Cor contorno:</label>
+              <input type="color" id="shapeStrokeColor" class="property-row__color" value="#ff0000">
+            </div>
+            <div class="property-row">
+              <label for="shapeFillColor" class="property-row__label">Cor preench.:</label>
+              <input type="color" id="shapeFillColor" class="property-row__color" value="#ffffff">
+            </div>
+            <div class="property-row">
+              <label class="property-row__label">Preenchimento:</label>
+              <label class="property-row__checkbox-label">
+                <input type="checkbox" id="shapeFillEnabled" class="property-row__checkbox">
+                <span>Ativado</span>
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <!-- Highlight Properties (shown when highlight tool is active) -->
+        <div id="highlightProperties" class="properties-section" style="display: none;">
+          <h3 class="properties-section__title">
+            <i class="fas fa-highlighter"></i> Propriedades do Destaque
+          </h3>
+          <div class="properties-section__content">
+            <div class="property-row">
+              <label for="highlightColor" class="property-row__label">Cor:</label>
+              <input type="color" id="highlightColor" class="property-row__color" value="#ffff00">
+            </div>
+            <div class="property-row">
+              <label for="highlightOpacity" class="property-row__label">Opacidade:</label>
+              <input type="range" id="highlightOpacity" class="property-row__slider" min="10" max="80" value="40">
+              <span id="highlightOpacityValue" class="property-row__slider-value">40%</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Eraser Properties (shown when eraser tool is active) -->
+        <div id="eraserProperties" class="properties-section" style="display: none;">
+          <h3 class="properties-section__title">
+            <i class="fas fa-eraser"></i> Propriedades da Borracha
+          </h3>
+          <div class="properties-section__content">
+            <div class="property-row">
+              <label for="eraserSize" class="property-row__label">Tamanho:</label>
+              <input type="range" id="eraserSize" class="property-row__slider" min="5" max="50" value="20">
+              <span id="eraserSizeValue" class="property-row__slider-value">20px</span>
+            </div>
+          </div>
+        </div>
+
+        <hr class="properties-divider">
+
+        <!-- Annotations List Section -->
+        <div class="properties-section">
+          <h3 class="properties-section__title">
+            <i class="fas fa-layer-group"></i> Anotações
+            <span id="annotationCount" class="properties-section__badge">0</span>
+          </h3>
+          <div id="annotationsList" class="annotations-list">
+            <p class="annotations-list__empty">Nenhuma anotação nesta página</p>
+            <!-- Dynamic annotation items:
+            <div class="annotation-item" data-annotation-id="1">
+              <i class="fas fa-font annotation-item__icon"></i>
+              <span class="annotation-item__label">Texto #1</span>
+              <div class="annotation-item__actions">
+                <button class="annotation-item__btn" data-action="toggleVisibility" title="Ocultar/Exibir">
+                  <i class="fas fa-eye"></i>
+                </button>
+                <button class="annotation-item__btn" data-action="deleteAnnotation" title="Excluir">
+                  <i class="fas fa-trash-alt"></i>
+                </button>
+              </div>
+            </div>
+            -->
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Right Sidebar Collapsed Tab -->
+    <button id="rightSidebarTab" class="sidebar__collapsed-tab sidebar__collapsed-tab--right" data-action="toggleRightSidebar" title="Exibir painel de propriedades" aria-hidden="true">
+      <i class="fas fa-chevron-left"></i>
+      <span>Propriedades</span>
+    </button>
+  </main>
+
+  <!-- ============================== -->
+  <!-- BOTTOM STATUS BAR              -->
+  <!-- ============================== -->
+  <footer class="status-bar">
+    <div class="status-bar__left">
+      <span class="status-bar__item">
+        <i class="fas fa-file"></i>
+        <span id="statusFileName">Nenhum arquivo</span>
+      </span>
+      <span class="status-bar__separator">|</span>
+      <span class="status-bar__item">
+        <i class="fas fa-pager"></i>
+        Página <span id="statusCurrentPage">0</span> de <span id="statusTotalPages">0</span>
+      </span>
+    </div>
+    <div class="status-bar__right">
+      <span class="status-bar__item">
+        <i class="fas fa-search"></i>
+        Zoom: <span id="statusZoom">100%</span>
+      </span>
+      <span class="status-bar__separator">|</span>
+      <span class="status-bar__item" id="statusFileSize">
+        <i class="fas fa-hdd"></i>
+        <span>—</span>
+      </span>
+    </div>
+  </footer>
+
+  <!-- ============================== -->
+  <!-- CONTEXT MENU (Thumbnail)       -->
+  <!-- ============================== -->
+  <div id="contextMenu" class="context-menu" aria-hidden="true" role="menu">
+    <button class="context-menu__item" data-action="ctxRotate90" role="menuitem">
+      <i class="fas fa-redo"></i> Rotacionar 90°
+    </button>
+    <button class="context-menu__item" data-action="ctxRotate180" role="menuitem">
+      <i class="fas fa-sync-alt"></i> Rotacionar 180°
+    </button>
+    <button class="context-menu__item" data-action="ctxRotate270" role="menuitem">
+      <i class="fas fa-undo"></i> Rotacionar 270°
+    </button>
+    <div class="context-menu__separator"></div>
+    <button class="context-menu__item" data-action="ctxDuplicate" role="menuitem">
+      <i class="fas fa-copy"></i> Duplicar página
+    </button>
+    <button class="context-menu__item" data-action="ctxExtract" role="menuitem">
+      <i class="fas fa-file-export"></i> Extrair página
+    </button>
+    <div class="context-menu__separator"></div>
+    <button class="context-menu__item context-menu__item--danger" data-action="ctxDelete" role="menuitem">
+      <i class="fas fa-trash-alt"></i> Excluir página
+    </button>
+  </div>
+
+  <!-- ============================== -->
+  <!-- MODAL: Merge PDFs              -->
+  <!-- ============================== -->
+  <div id="mergeModal" class="modal" aria-hidden="true" role="dialog" aria-labelledby="mergeModalTitle">
+    <div class="modal__backdrop" data-action="closeModal"></div>
+    <div class="modal__container modal__container--medium">
+      <div class="modal__header">
+        <h2 id="mergeModalTitle" class="modal__title">
+          <i class="fas fa-object-group"></i> Mesclar PDFs
+        </h2>
+        <button class="modal__close" data-action="closeModal" title="Fechar">
+          <i class="fas fa-times"></i>
+        </button>
+      </div>
+      <div class="modal__body">
+        <p class="modal__description">Adicione os arquivos PDF na ordem desejada e arraste para reordenar.</p>
+        <div class="modal__drop-zone" id="mergeDropZone">
+          <i class="fas fa-plus-circle"></i>
+          <p>Clique ou arraste arquivos PDF aqui</p>
+          <input type="file" id="mergeFileInput" accept=".pdf" multiple hidden>
+        </div>
+        <div id="mergeFileList" class="merge-file-list" role="list">
+          <!-- Dynamic items:
+          <div class="merge-file-item" draggable="true" data-index="0" role="listitem">
+            <i class="fas fa-grip-vertical merge-file-item__grip"></i>
+            <i class="fas fa-file-pdf merge-file-item__icon"></i>
+            <span class="merge-file-item__name">document.pdf</span>
+            <span class="merge-file-item__size">1.2 MB</span>
+            <button class="merge-file-item__remove" data-action="removeMergeFile" title="Remover">
+              <i class="fas fa-times"></i>
+            </button>
+          </div>
+          -->
+        </div>
+      </div>
+      <div class="modal__footer">
+        <button class="modal__btn modal__btn--secondary" data-action="closeModal">Cancelar</button>
+        <button class="modal__btn modal__btn--primary" id="mergeConfirmBtn" data-action="confirmMerge" disabled>
+          <i class="fas fa-object-group"></i> Mesclar Arquivos
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============================== -->
+  <!-- MODAL: Split / Extract Pages   -->
+  <!-- ============================== -->
+  <div id="splitModal" class="modal" aria-hidden="true" role="dialog" aria-labelledby="splitModalTitle">
+    <div class="modal__backdrop" data-action="closeModal"></div>
+    <div class="modal__container modal__container--medium">
+      <div class="modal__header">
+        <h2 id="splitModalTitle" class="modal__title">
+          <i class="fas fa-scissors"></i> Dividir / Extrair Páginas
+        </h2>
+        <button class="modal__close" data-action="closeModal" title="Fechar">
+          <i class="fas fa-times"></i>
+        </button>
+      </div>
+      <div class="modal__body">
+        <p class="modal__hint" style="margin-bottom: 2px;">
+          <i class="fas fa-info-circle"></i> Total de páginas no documento: <strong id="splitTotalPages">0</strong>
+        </p>
+
+        <div class="modal__form-group">
+          <label class="modal__label">Como você deseja dividir?</label>
+          <div class="modal__radio-group">
+            <label class="modal__radio-label">
+              <input type="radio" name="splitMode" value="fixedZip" class="modal__radio" checked>
+              <span><strong>Dividir de X em X páginas</strong> — gerar vários PDFs dentro de um arquivo <strong>.ZIP</strong></span>
+            </label>
+            <label class="modal__radio-label">
+              <input type="radio" name="splitMode" value="customZip" class="modal__radio">
+              <span><strong>Intervalos variados</strong> — cada intervalo vira um PDF dentro de um arquivo <strong>.ZIP</strong></span>
+            </label>
+            <label class="modal__radio-label">
+              <input type="radio" name="splitMode" value="extract" class="modal__radio">
+              <span>Extrair páginas selecionadas em um único novo PDF</span>
+            </label>
+            <label class="modal__radio-label">
+              <input type="radio" name="splitMode" value="remove" class="modal__radio">
+              <span>Remover páginas selecionadas do PDF atual</span>
+            </label>
+          </div>
+        </div>
+
+        <!-- Opções: Dividir de X em X (ZIP) -->
+        <div id="splitFixedGroup" class="split-mode-panel">
+          <div class="modal__form-group">
+            <label for="splitChunkSize" class="modal__label">Páginas por arquivo PDF:</label>
+            <div class="split-chunk-row">
+              <input type="number" id="splitChunkSize" class="modal__input" min="1" value="2" style="width: 90px; text-align: center;">
+              <div class="split-presets">
+                <button type="button" class="split-preset-btn" data-chunk="1">1 em 1</button>
+                <button type="button" class="split-preset-btn active" data-chunk="2">2 em 2</button>
+                <button type="button" class="split-preset-btn" data-chunk="3">3 em 3</button>
+                <button type="button" class="split-preset-btn" data-chunk="5">5 em 5</button>
+                <button type="button" class="split-preset-btn" data-chunk="10">10 em 10</button>
+              </div>
+            </div>
+          </div>
+          <div class="modal__form-group">
+            <label for="splitFixedRange" class="modal__label">Limitar a um intervalo (opcional):</label>
+            <input type="text" id="splitFixedRange" class="modal__input" placeholder="Deixe vazio para dividir todas as páginas (ou ex: 1-12)" autocomplete="off">
+          </div>
+        </div>
+
+        <!-- Opções: Intervalos Variados (ZIP) -->
+        <div id="splitCustomGroup" class="split-mode-panel" style="display: none;">
+          <div class="modal__form-group">
+            <label for="splitCustomRanges" class="modal__label">Intervalos (separe cada PDF com <code>;</code> ou Enter):</label>
+            <textarea id="splitCustomRanges" class="modal__input modal__textarea" rows="3" placeholder="Ex: 1-3; 4-5; 6, 8-10&#10;Cada bloco separado vira um PDF diferente no .zip"></textarea>
+            <p class="modal__hint">
+              <i class="fas fa-lightbulb"></i> Exemplo: <code>1-2; 3-5; 6</code> gera 3 PDFs dentro do arquivo ZIP.
+            </p>
+          </div>
+        </div>
+
+        <!-- Opções: Extrair único / Remover -->
+        <div id="splitSingleGroup" class="split-mode-panel" style="display: none;">
+          <div class="modal__form-group">
+            <label for="splitPageRange" class="modal__label">Páginas:</label>
+            <input type="text" id="splitPageRange" class="modal__input" placeholder="Ex: 1, 3-5, 8, 10-12" autocomplete="off">
+            <p class="modal__hint">
+              <i class="fas fa-info-circle"></i> Use vírgulas para separar e hífens para intervalos.
+            </p>
+          </div>
+        </div>
+
+        <!-- Pré-visualização dos arquivos gerados -->
+        <div id="splitPreviewBox" class="split-preview">
+          <div class="split-preview__title">
+            <i class="fas fa-list-ul"></i> Prévia da divisão:
+          </div>
+          <div id="splitPreviewContent" class="split-preview__content"></div>
+        </div>
+      </div>
+      <div class="modal__footer">
+        <button class="modal__btn modal__btn--secondary" data-action="closeModal">Cancelar</button>
+        <button class="modal__btn modal__btn--primary" id="splitConfirmBtn" data-action="confirmSplit">
+          <i class="fas fa-file-archive"></i> Dividir e Baixar ZIP
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============================== -->
+  <!-- MODAL: Save Options            -->
+  <!-- ============================== -->
+  <div id="saveModal" class="modal" aria-hidden="true" role="dialog" aria-labelledby="saveModalTitle">
+    <div class="modal__backdrop" data-action="closeModal"></div>
+    <div class="modal__container modal__container--small">
+      <div class="modal__header">
+        <h2 id="saveModalTitle" class="modal__title">
+          <i class="fas fa-download"></i> Salvar PDF
+        </h2>
+        <button class="modal__close" data-action="closeModal" title="Fechar">
+          <i class="fas fa-times"></i>
+        </button>
+      </div>
+      <div class="modal__body">
+        <!-- Escopo quando houver múltiplos PDFs abertos -->
+        <div id="saveScopeGroup" class="modal__form-group" style="display: none;">
+          <label class="modal__label">
+            <i class="fas fa-copy"></i> Você tem <strong id="saveDocsCount">2</strong> PDFs abertos. Como deseja baixar?
+          </label>
+          <div class="modal__radio-group">
+            <label class="modal__radio-label">
+              <input type="radio" name="saveScope" value="current" class="modal__radio" checked>
+              <span>Apenas o PDF atual (<strong id="saveCurrentDocName">documento.pdf</strong>)</span>
+            </label>
+            <label class="modal__radio-label">
+              <input type="radio" name="saveScope" value="separateIndividual" class="modal__radio">
+              <span><strong>Baixar todos separadamente</strong> (um PDF por arquivo)</span>
+            </label>
+            <label class="modal__radio-label">
+              <input type="radio" name="saveScope" value="separateZip" class="modal__radio">
+              <span><strong>Baixar todos separados em .ZIP</strong> (pacote único com os PDFs separados)</span>
+            </label>
+            <label class="modal__radio-label">
+              <input type="radio" name="saveScope" value="mergedOne" class="modal__radio">
+              <span><strong>Baixar todos juntos em um só PDF</strong> (unir tudo em um arquivo)</span>
+            </label>
+          </div>
+        </div>
+
+        <div id="saveFileNameGroup" class="modal__form-group">
+          <label for="saveFileName" class="modal__label">Nome do arquivo:</label>
+          <input type="text" id="saveFileName" class="modal__input" placeholder="documento_editado.pdf" autocomplete="off">
+        </div>
+        <div class="modal__form-group">
+          <label class="modal__label">Opções:</label>
+          <label class="modal__checkbox-label">
+            <input type="checkbox" id="saveFlattenAnnotations" class="modal__checkbox" checked>
+            <span>Incorporar anotações ao PDF</span>
+          </label>
+        </div>
+      </div>
+      <div class="modal__footer">
+        <button class="modal__btn modal__btn--secondary" data-action="closeModal">Cancelar</button>
+        <button class="modal__btn modal__btn--primary" id="saveConfirmBtn" data-action="confirmSave">
+          <i class="fas fa-download"></i> Baixar PDF
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============================== -->
+  <!-- MODAL: Confirm Delete Page     -->
+  <!-- ============================== -->
+  <div id="deletePageModal" class="modal" aria-hidden="true" role="dialog" aria-labelledby="deletePageModalTitle">
+    <div class="modal__backdrop" data-action="closeModal"></div>
+    <div class="modal__container modal__container--small">
+      <div class="modal__header">
+        <h2 id="deletePageModalTitle" class="modal__title">
+          <i class="fas fa-exclamation-triangle"></i> Excluir Página
+        </h2>
+        <button class="modal__close" data-action="closeModal" title="Fechar">
+          <i class="fas fa-times"></i>
+        </button>
+      </div>
+      <div class="modal__body">
+        <p class="modal__description">
+          Tem certeza que deseja excluir a página <strong id="deletePageNumber">1</strong>?
+          Esta ação pode ser desfeita com Ctrl+Z.
+        </p>
+      </div>
+      <div class="modal__footer">
+        <button class="modal__btn modal__btn--secondary" data-action="closeModal">Cancelar</button>
+        <button class="modal__btn modal__btn--danger" id="deletePageConfirmBtn" data-action="confirmDeletePage">
+          <i class="fas fa-trash-alt"></i> Excluir
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============================== -->
+  <!-- HIDDEN FILE INPUTS             -->
+  <!-- ============================== -->
+  <input type="file" id="fileInput" accept=".pdf" multiple hidden>
+  <input type="file" id="imageInput" accept="image/png,image/jpeg,image/gif,image/webp" hidden>
+
+  <!-- ============================== -->
+  <!-- SCREEN READER ONLY STYLES      -->
+  <!-- ============================== -->
+  <style>
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+  </style>
+
+  <!-- ============================== -->
+  <!-- SCRIPTS (LOCAL VENDOR)         -->
+  <!-- ============================== -->
+  <!-- PDF.js for rendering -->
+  <script src="vendor/pdf.min.js"></script>
+
+  <!-- pdf-lib for PDF manipulation -->
+  <script src="vendor/pdf-lib.min.js"></script>
+
+  <!-- JSZip for ZIP archive creation -->
+  <script src="vendor/jszip.min.js"></script>
+
+  <!-- App Script -->
+  <script src="js/app.js"></script>
+</body>
+</html>

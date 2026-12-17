@@ -1,0 +1,72 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" fill="none">
+  <defs>
+    <linearGradient id="hatGrad" x1="30" y1="8" x2="88" y2="52" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#7c3aed"/>
+      <stop offset="100%" stop-color="#3730a3"/>
+    </linearGradient>
+    <linearGradient id="bodyGrad" x1="60" y1="45" x2="60" y2="112" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#475569"/>
+      <stop offset="100%" stop-color="#1e293b"/>
+    </linearGradient>
+    <linearGradient id="goldGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#fde047"/>
+      <stop offset="100%" stop-color="#f59e0b"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Magical Sparkles -->
+  <path d="M18 36L20 31L22 36L27 38L22 40L20 45L18 40L13 38L18 36Z" fill="#fde047"/>
+  <circle cx="102" cy="30" r="2.2" fill="#fde047"/>
+  <circle cx="96" cy="20" r="1.4" fill="#c4b5fd"/>
+
+  <!-- Owl Body -->
+  <ellipse cx="60" cy="84" rx="31" ry="27" fill="url(#bodyGrad)"/>
+
+  <!-- Owl Belly -->
+  <ellipse cx="60" cy="91" rx="19" ry="18" fill="#e2e8f0"/>
+  <!-- Belly Feather Details -->
+  <path d="M51 86C53 88 56 88 58 86M62 86C64 88 67 88 69 86M55 94C58 96 62 96 65 94" stroke="#94a3b8" stroke-width="2" stroke-linecap="round"/>
+
+  <!-- Left & Right Wings -->
+  <path d="M31 74C22 81 23 98 34 103C37 95 36 82 31 74Z" fill="#334155"/>
+  <path d="M89 74C98 81 97 98 86 103C83 95 84 82 89 74Z" fill="#334155"/>
+
+  <!-- Owl Head / Face -->
+  <ellipse cx="60" cy="64" rx="28" ry="22" fill="#334155"/>
+
+  <!-- Facial Discs -->
+  <circle cx="48" cy="63" r="12.5" fill="#f8fafc"/>
+  <circle cx="72" cy="63" r="12.5" fill="#f8fafc"/>
+  <circle cx="48" cy="63" r="12.5" stroke="#cbd5e1" stroke-width="1.5"/>
+  <circle cx="72" cy="63" r="12.5" stroke="#cbd5e1" stroke-width="1.5"/>
+
+  <!-- Owl Eyes (Wise Gold Irises + Pupils) -->
+  <circle cx="48.5" cy="63.5" r="7.5" fill="url(#goldGrad)"/>
+  <circle cx="71.5" cy="63.5" r="7.5" fill="url(#goldGrad)"/>
+  <circle cx="48.5" cy="63.5" r="4.3" fill="#0f172a"/>
+  <circle cx="71.5" cy="63.5" r="4.3" fill="#0f172a"/>
+  <!-- Eye Highlights -->
+  <circle cx="50.5" cy="61.5" r="1.7" fill="#ffffff"/>
+  <circle cx="73.5" cy="61.5" r="1.7" fill="#ffffff"/>
+
+  <!-- Owl Beak -->
+  <path d="M55.5 68L64.5 68L60 76Z" fill="#f59e0b" stroke="#d97706" stroke-width="1" stroke-linejoin="round"/>
+
+  <!-- Owl Feet -->
+  <path d="M47 109L44 114M49 109L49 114M51 109L54 114" stroke="#f59e0b" stroke-width="2.4" stroke-linecap="round"/>
+  <path d="M69 109L66 114M71 109L71 114M73 109L76 114" stroke="#f59e0b" stroke-width="2.4" stroke-linecap="round"/>
+
+  <!-- Wizard Hat Cone -->
+  <path d="M34 49C37 32 45 14 58 8C64 5 73 7 79 14C73 16 70 21 72 28C75 36 81 43 86 49Z" fill="url(#hatGrad)" stroke="#312e81" stroke-width="1.5" stroke-linejoin="round"/>
+
+  <!-- Gold Hat Band -->
+  <path d="M35 45C50 41 70 41 85 45L86 50C70 46 50 46 34 50Z" fill="url(#goldGrad)"/>
+
+  <!-- Stars on Wizard Hat -->
+  <path d="M55 24L56.5 20.5L58 24L61.5 25.5L58 27L56.5 30.5L55 27L51.5 25.5L55 24Z" fill="#fde047"/>
+  <circle cx="65" cy="35" r="2" fill="#fde047"/>
+  <circle cx="48" cy="36" r="1.5" fill="#e9d5ff"/>
+
+  <!-- Wizard Hat Brim -->
+  <path d="M20 51C36 44 84 44 100 51C98 55 82 56 60 56C38 56 22 55 20 51Z" fill="#4338ca" stroke="#312e81" stroke-width="1.5"/>
+</svg>
